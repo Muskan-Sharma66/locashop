@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locashop</title>
+<meta name="claude:search" content="A working demo of a food app called Locashop, in the style of Swiggy or Zomato. People sign in with a demo phone OTP, order delivery from restaurants with food photos, switch on veg-only mode, sort and filter restaurants, add dishes to a cart, apply coupons, place an order and watch live tracking. A dining-out tab lets them book a table with date, time and guests.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--brand:#0F7B55;--brand-d:#0A5E41;--tint:#E7F4EE;--ink:#16181D;--mute:#5B6270;--line:#E3E6EA;--bg:#F4F6F5;--veg:#1A7F37;--non:#B3261E;--offer:#9A3412;--sun:#F59E0B;--page:#DDE3DF}
+body.xmas{--brand:#B3122E;--brand-d:#8A0D23;--tint:#FBE9EC;--bg:#FBF5F0;--sun:#D4A017;--page:#14532D}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;overflow-x:clip}
+#app{max-width:480px;min-height:100vh;margin:0 auto;background:#fff;position:relative;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(0,0,0,.12)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+img{display:block;width:100%;height:100%;object-fit:cover}
+h1,h2,h3{margin:0;line-height:1.15}
+.mute{color:var(--mute)}
+.row{display:flex;align-items:center;gap:10px}
+.pad{padding:16px}
+.btn{height:52px;border-radius:14px;background:var(--brand);color:#fff;font-weight:800;font-size:16px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn[disabled]{background:#B7C2BC;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+.chip{height:36px;padding:0 13px;border-radius:18px;border:1.5px solid #D5D9DE;background:#fff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.chip.on{border-color:var(--brand);background:var(--tint)}
+.scroll{overflow-x:auto;scrollbar-width:none;display:flex;gap:8px}
+.scroll::-webkit-scrollbar{display:none}
+.card{background:#fff;border-radius:16px;padding:14px 16px}
+.mark{width:15px;height:15px;flex:none}
+.rating{background:var(--veg);color:#fff;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800;white-space:nowrap}
+.step{height:36px;border-radius:10px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:space-between;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.step button{width:36px;height:36px;color:#fff;font-size:18px;font-weight:800}
+.add{height:36px;border-radius:10px;border:1px solid #D5D9DE;background:#fff;color:var(--brand);font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.12);width:100%}
+.icon{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex:none}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#16181D;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:50;max-width:440px;width:calc(100% - 40px);text-align:center}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:20px 16px 24px;max-height:88vh;overflow:auto}
+.sheet h3{font-size:15px;margin:18px 0 10px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.nav{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px 10px;z-index:20;margin-top:auto}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--mute);padding:6px 0;position:relative}
+.nav button.on{color:var(--brand);font-weight:800}
+.badge{position:absolute;top:0;left:calc(50% + 6px);background:#D9480F;color:#fff;font-size:10px;font-weight:800;border-radius:9px;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+input.field{width:100%;height:52px;border:1.5px solid #D5D9DE;border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+input.field:focus{border-color:var(--brand);outline:none}
+.sample{font-size:12px;color:var(--mute);text-align:center;padding:10px 16px 16px}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.snow i{position:absolute;top:-12px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.snow{display:none}}
+</style>
+</head>
+<body>
+<div id="app"><div class="pad" style="padding-top:40vh;text-align:center;font-weight:800;font-size:22px">Locashop</div></div>
+<div id="layer"></div>
+<div id="snow"></div>
+<script>
+{
+const XMAS=false;
+if(XMAS)document.body.classList.add('xmas');
+const VEG='<svg class="mark" viewBox="0 0 14 14" role="img" aria-label="Veg"><rect x="1" y="1" width="12" height="12" rx="2" fill="none" stroke="#1A7F37" stroke-width="1.5"/><circle cx="7" cy="7" r="3" fill="#1A7F37"/></svg>';
+const NON='<svg class="mark" viewBox="0 0 14 14" role="img" aria-label="Non-veg"><rect x="1" y="1" width="12" height="12" rx="2" fill="none" stroke="#B3261E" stroke-width="1.5"/><path d="M7 3.6L10.4 10H3.6z" fill="#B3261E"/></svg>';
+const sv=(d,w)=>'<svg width="'+(w||22)+'" height="'+(w||22)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const ic={
+ back:sv('<path d="M15 5l-7 7 7 7"/>'),pin:sv('<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'),
+ search:sv('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',20),home:sv('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+ bag:sv('<path d="M5 7h14l-1.5 13h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/>'),list:sv('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>'),
+ user:sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),phone:sv('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',20),
+ chat:sv('<path d="M4 5h16v11H9l-5 4z"/>',20),tag:sv('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'),
+ filter:sv('<path d="M4 6h16M7 12h10M10 18h4"/>',18),sort:sv('<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',18),
+ scooter:sv('<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l3-8h-4M6 14l3-6h3"/>'),
+ table:sv('<path d="M3 8h18M5 8v12M19 8v12M8 8V5h8v3"/>'),cal:sv('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',20),
+ check:'<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+const R=[
+ {id:'dosa',name:'Dosa Corner',cuisine:'South Indian · Dosa · Idli',tags:['South Indian'],pure:true,rating:4.5,time:22,dist:'0.8 km',cost:150,offer:'₹75 OFF above ₹299',big:false,img:'masala-dosa',area:'Raja Park',two:300,dine:'Flat 15% OFF on total bill',tb:true,outdoor:false,family:true,open:'Open now · till 10:30 PM',feats:['Family dining','Pure veg','Quick service']},
+ {id:'biryani',name:'Biryani House',cuisine:'Biryani · Mughlai · Curries',tags:['Biryani','North Indian'],pure:false,rating:4.3,time:32,dist:'2.1 km',cost:300,offer:'FREE DELIVERY',big:true,img:'chicken-biryani',area:'C-Scheme',two:700,dine:'Flat 20% OFF + extra 10% with UPI',tb:true,outdoor:false,family:true,open:'Open now · till 11:30 PM',feats:['Family dining','Live music Fri–Sun','Air conditioned']},
+ {id:'pizza',name:'Pizza Point',cuisine:'Pizza · Pasta · Italian',tags:['Pizza','Italian'],pure:false,rating:4.2,time:27,dist:'1.5 km',cost:250,offer:'20% OFF up to ₹100',big:true,img:'farmhouse',area:'Malviya Nagar',two:600,dine:'1+1 on all pizzas',tb:true,outdoor:true,family:true,open:'Open now · till 11 PM',feats:['Outdoor seating','Kids friendly','Air conditioned']},
+ {id:'burger',name:'Urban Burger Co.',cuisine:'Burgers · Fast food',tags:['Burgers','Fast food'],pure:false,rating:4.1,time:22,dist:'1.6 km',cost:200,offer:'BUY 1 GET 1',big:true,img:'burger-combo',area:'Vaishali Nagar',two:450,dine:'Flat 10% OFF',tb:false,outdoor:true,family:false,open:'Open now · till midnight',feats:['Outdoor seating','Walk-in only','Late night']},
+ {id:'bakery',name:'Sweet Tooth Bakery',cuisine:'Cakes · Pastries · Snacks',tags:['Desserts','Bakery'],pure:true,rating:4.6,time:17,dist:'0.6 km',cost:180,offer:'10% OFF',big:false,img:'choco-cake',area:'MI Road',two:350,dine:'10% OFF on cakes and coffee',tb:false,outdoor:false,family:true,open:'Open now · till 10 PM',feats:['Cafe seating','Pure veg','Walk-in only']},
+ {id:'wok',name:'Wok Express',cuisine:'Chinese · Fried rice',tags:['Chinese'],pure:false,rating:4.0,time:28,dist:'2.4 km',cost:220,offer:'₹50 OFF above ₹249',big:false,img:'veg-fried-rice',area:'Tonk Road',two:550,dine:'Flat 25% OFF before 7 PM',tb:true,outdoor:true,family:true,open:'Open now · till 11 PM',feats:['Rooftop','Outdoor seating','Family dining']}
+];
+const M=[
+ ['dosa','Masala Dosa',120,1,1,'Crispy rice crepe with spiced potato, sambar and chutney','masala-dosa','dosa'],
+ ['dosa','Onion Dosa',110,1,0,'Dosa topped with onion and green chilli','onion-dosa','dosa'],
+ ['dosa','Plain Dosa',90,1,0,'Golden crisp dosa with sambar and two chutneys','plain-dosa','dosa'],
+ ['dosa','Idli Sambar (2 pcs)',70,1,1,'Soft steamed idlis with hot sambar','idli','idli'],
+ ['dosa','Mini Idli Platter',90,1,0,'Bite-size idlis with three chutneys','mini-idli','idli'],
+ ['biryani','Chicken Dum Biryani',260,0,1,'Slow-cooked basmati rice and chicken, with raita','chicken-biryani','biryani'],
+ ['biryani','Mutton Biryani',340,0,0,'Tender mutton layered with saffron rice','mutton-biryani','biryani'],
+ ['biryani','Veg Dum Biryani',200,1,0,'Mixed vegetables and fragrant basmati rice','veg-biryani','biryani'],
+ ['biryani','Butter Chicken',280,0,1,'Tandoori chicken in creamy makhani gravy','butter-chicken','curry'],
+ ['biryani','Chicken Curry with Rice',220,0,0,'Home-style chicken curry and steamed rice','chicken-curry','curry'],
+ ['biryani','Punjabi Samosa (2 pcs)',40,1,0,'Crisp pastry with spiced potato filling','samosa','samosa'],
+ ['pizza','Margherita Pizza',199,1,0,'Classic tomato, mozzarella and basil','margherita','pizza'],
+ ['pizza','Farmhouse Pizza',299,1,1,'Capsicum, onion, tomato and mushroom','farmhouse','pizza'],
+ ['pizza','Pepperoni Pizza',349,0,1,'Loaded with pepperoni and cheese','pepperoni','pizza'],
+ ['pizza','Penne Arrabbiata',229,1,0,'Penne in spicy tomato sauce','penne','pasta'],
+ ['pizza','Creamy Alfredo Pasta',249,1,0,'Spaghetti in white parmesan sauce','alfredo','pasta'],
+ ['burger','Veg Cheese Burger',129,1,0,'Crispy veg patty, cheese and lettuce','burger-veg','burger'],
+ ['burger','Crispy Chicken Burger',169,0,1,'Fried chicken fillet, mayo and lettuce','burger-chicken','burger'],
+ ['burger','Double Cheese Burger',199,0,0,'Two grilled patties with double cheese','burger-cheese','burger'],
+ ['burger','Burger + Fries Combo',249,0,1,'Chicken burger with fries and a dip','burger-combo','burger'],
+ ['bakery','Chocolate Truffle Cake (500 g)',499,1,1,'Eggless dark chocolate truffle cake','choco-cake','cake'],
+ ['bakery','Strawberry Pastry',90,1,0,'Fresh cream and strawberry layers','strawberry-pastry','cake'],
+ ['bakery','Swiss Roll',150,1,0,'Soft sponge rolled with cream','swiss-roll','cake'],
+ ['bakery','Samosa (4 pcs)',60,1,1,'Freshly fried, with green chutney','samosa-plate','samosa'],
+ ['wok','Veg Fried Rice',160,1,1,'Wok-tossed rice with vegetables','veg-fried-rice','rice'],
+ ['wok','Chicken Fried Rice',200,0,1,'Fried rice with chicken and egg','chicken-fried-rice','rice'],
+ ['wok','Egg Fried Rice',180,0,0,'Fried rice with scrambled egg and spring onion','egg-fried-rice','rice']
+].map((a,i)=>({id:'m'+i,rid:a[0],name:a[1],price:a[2],veg:!!a[3],best:!!a[4],desc:a[5],img:a[6],cat:a[7]}));
+if(XMAS){M[20].name='Christmas Truffle Cake (500 g)';M[20].desc='Eggless chocolate truffle, our Christmas bestseller';M[22].name='Christmas Swiss Roll';M[22].best=true}
+const CATS=[['biryani','Biryani','chicken-biryani'],['pizza','Pizza','margherita'],['burger','Burger','burger-cheese'],['dosa','Dosa','masala-dosa'],['idli','Idli','idli'],['cake','Cakes','choco-cake'],['samosa','Samosa','samosa'],['pasta','Pasta','penne'],['rice','Fried rice','veg-fried-rice'],['curry','Curries','butter-chicken']];
+const CUIS=['South Indian','North Indian','Biryani','Pizza','Italian','Burgers','Fast food','Chinese','Desserts','Bakery'];
+const SORTS=[['rel','Relevance'],['rating','Rating: high to low'],['time','Delivery time: fastest'],['low','Cost: low to high'],['high','Cost: high to low']];
+const STEPS=['Order placed','Restaurant accepted','Food is being prepared','Picked up by Rahul','On the way','Delivered'];
+const COUPONS=XMAS?[{code:'XMAS25',pct:25,cap:125,min:199,txt:'25% off up to ₹125 on orders above ₹199'},{code:'SANTA100',off:100,min:499,txt:'Flat ₹100 off on orders above ₹499'},{code:'WELCOME50',off:50,min:149,txt:'Flat ₹50 off on orders above ₹149'}]
+ :[{code:'WELCOME50',off:50,min:149,txt:'Flat ₹50 off on orders above ₹149'},{code:'LOCA100',off:100,min:499,txt:'Flat ₹100 off on orders above ₹499'}];
+const rs=id=>R.find(r=>r.id===id), ms=id=>M.find(m=>m.id===id);
+const img=n=>'<img src="img/'+n+'.jpg" alt="" loading="lazy">';
+const money=n=>'₹'+n;
+const mins=r=>r.time+'–'+(r.time+5)+' min';
+const F0=()=>({sort:'rel',minR:0,fast:false,pure:false,offers:false,price:'',cuis:[]});
+const D0=()=>({tb:false,outdoor:false,family:false,minR:0,pure:false});
+
+let S={screen:'login',tab:'delivery',veg:false,cat:null,rid:null,mf:'all',best:false,cart:{},coupon:null,tip:20,pay:'upi',inst:{},q:'',phone:'',otpSent:false,user:null,orders:[],bookings:[],track:null,toast:'',f:F0(),d:D0(),otab:'orders',bk:{day:0,slot:'',guests:2,req:''}};
+const KEY=XMAS?'locashop-xmas-v1':'locashop-demo-v2';
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(S,{user:d.user||null,orders:d.orders||[],bookings:d.bookings||[],cart:d.cart||{},veg:!!d.veg});if(d.user||d.skipped)S.screen='home';S.skipped=!!d.skipped}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({user:S.user,skipped:S.skipped,orders:S.orders,bookings:S.bookings,cart:S.cart,veg:S.veg}))}catch(e){}}
+
+const cartItems=()=>Object.entries(S.cart).filter(([id,q])=>q>0&&ms(id)).map(([id,q])=>({...ms(id),q}));
+const cartCount=()=>cartItems().reduce((s,i)=>s+i.q,0);
+const cartRid=()=>{const c=cartItems();return c.length?c[0].rid:null};
+function bill(){const items=cartItems();const total=items.reduce((s,i)=>s+i.q*i.price,0);const r=rs(cartRid())||{};const fee=r.offer==='FREE DELIVERY'||total>=299?0:30;const gst=Math.round(total*.05);let off=0;const c=COUPONS.find(c=>c.code===S.coupon);if(c&&total>=c.min)off=c.pct?Math.min(c.cap,Math.round(total*c.pct/100)):c.off;return{items,total,fee,gst,plat:5,off,tip:S.tip,pay:Math.max(0,total+fee+gst+5+S.tip-off)}}
+function day(n){const d=new Date();d.setDate(d.getDate()+n);return d}
+const dayLabel=n=>n===0?'Today':n===1?'Tomorrow':day(n).toLocaleDateString('en-IN',{weekday:'short'});
+const dateTxt=n=>day(n).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+
+function go(screen,extra){Object.assign(S,{screen},extra||{});render();window.scrollTo(0,0)}
+function toast(t){S.toast=t;drawLayer();clearTimeout(toast.t);toast.t=setTimeout(()=>{S.toast='';drawLayer()},2400)}
+
+function nav(){const n=cartCount();const b=(s,l,i,extra)=>'<button data-act="go" data-v="'+s+'" class="'+(S.screen===s?'on':'')+'" aria-label="'+l+'">'+i+l+(extra||'')+'</button>';
+ return '<nav class="nav">'+b('home','Home',ic.home)+b('search','Search',ic.search)+b('cart','Cart',ic.bag,n?'<span class="badge">'+n+'</span>':'')+b('orders','Orders',ic.list)+b('profile','Profile',ic.user)+'</nav>'}
+
+function vLogin(){
+ const ok=/^\d{10}$/.test(S.phone);
+ return '<div style="background:var(--brand);color:#fff;padding:52px 24px 36px;border-radius:0 0 32px 32px">'+
+ '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:26px">'+(XMAS?['choco-cake','butter-chicken','swiss-roll','farmhouse','strawberry-pastry','chicken-biryani']:['chicken-biryani','masala-dosa','farmhouse','burger-combo','choco-cake','butter-chicken']).map(n=>'<div style="aspect-ratio:1;border-radius:16px;overflow:hidden;'+(XMAS?'border:2px solid #D4A017':'')+'">'+img(n)+'</div>').join('')+'</div>'+
+ (XMAS?'<div style="font-size:13px;font-weight:800;color:#FDE68A;margin-bottom:6px">Christmas edition</div>':'')+
+ '<h1 style="font-size:40px;font-weight:800;letter-spacing:-.5px">Locashop</h1><p style="margin:6px 0 0;font-size:16px;opacity:.95">'+(XMAS?'Christmas cakes, festive feasts and Christmas Eve tables, delivered or booked in minutes.':'Order food from restaurants in your city, or book a table for dining out.')+'</p></div>'+
+ '<div class="pad" style="display:flex;flex-direction:column;gap:14px;padding-top:24px">'+
+ (!S.otpSent?
+  '<label for="phone" style="font-weight:800;font-size:17px">Log in or sign up</label><div class="row"><span style="height:52px;display:flex;align-items:center;padding:0 12px;border:1.5px solid #D5D9DE;border-radius:12px;font-weight:700">+91</span><input id="phone" class="field" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" value="'+S.phone+'" data-in="phone"></div><button class="btn" data-act="otp" '+(ok?'':'disabled')+'>Get OTP</button>'
+ :'<label for="otp" style="font-weight:800;font-size:17px">Enter the OTP sent to +91 '+S.phone+'</label><input id="otp" class="field" inputmode="numeric" maxlength="4" placeholder="4-digit OTP" style="letter-spacing:8px;font-size:22px;text-align:center"><p class="mute" style="margin:0;font-size:13px">Demo mode: any 4 digits work, for example 1234.</p><button class="btn" data-act="verify">Verify and continue</button><button class="mute" data-act="chgphone" style="font-weight:700;padding:10px">Change number</button>')+
+ '<button data-act="skip" style="color:var(--brand);font-weight:800;padding:12px">Skip for now</button></div>'+
+ '<p class="sample">Demo app with sample restaurants and prices. No real payment, delivery or booking.</p>'}
+
+function head(){
+ return '<div style="background:'+(S.veg?'var(--veg)':'var(--brand)')+';color:#fff;padding:16px 16px 18px;border-radius:0 0 24px 24px;display:flex;flex-direction:column;gap:14px">'+
+ (XMAS&&!S.veg?'<div style="font-size:13px;font-weight:800;color:#FDE68A;text-align:center">Merry Christmas from Locashop</div>':'')+
+ '<div class="row">'+ic.pin+'<button data-act="addr" style="flex:1;text-align:left;color:#fff"><div style="font-size:17px;font-weight:800">Home ▾</div><div style="font-size:13px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sector 14, near City Mall, Jaipur</div></button><button class="icon" data-act="go" data-v="profile" aria-label="Profile" style="background:rgba(255,255,255,.18);color:#fff">'+ic.user+'</button></div>'+
+ '<div class="row"><button data-act="go" data-v="search" style="flex:1;height:48px;background:#fff;border-radius:12px;display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--mute);font-size:14px">'+ic.search+'Search dishes, restaurants</button>'+
+ '<button data-act="veg" role="switch" aria-checked="'+S.veg+'" aria-label="Veg mode" style="height:48px;padding:0 10px;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px"><span style="font-size:10px;font-weight:800;color:var(--veg)">VEG</span><span style="width:38px;height:20px;border-radius:10px;background:'+(S.veg?'var(--veg)':'#C4C9CF')+';display:flex;padding:2px;justify-content:'+(S.veg?'flex-end':'flex-start')+'"><span style="width:16px;height:16px;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)"></span></span></button></div></div>'+
+ '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 16px 0">'+[['delivery','Delivery','From restaurants near you',ic.scooter],['dining','Dining out','Book a table, get offers',ic.table]].map(t=>'<button data-act="tab" data-v="'+t[0]+'" class="row" style="border:1.5px solid '+(S.tab===t[0]?'var(--brand)':'var(--line)')+';background:'+(S.tab===t[0]?'var(--tint)':'#fff')+';border-radius:14px;padding:12px;text-align:left;gap:8px"><span style="color:var(--brand)">'+t[3]+'</span><span><b style="display:block;font-size:15px">'+t[1]+'</b><span class="mute" style="font-size:11px">'+t[2]+'</span></span></button>').join('')+'</div>'}
+
+function offers(){
+ const o=XMAS?[['CHRISTMAS SALE','25% OFF up to ₹125','Code XMAS25','#FBE9EC','choco-cake'],['CHRISTMAS EVE','Book a festive dinner','Up to 25% off at tables','#E8F3EC','butter-chicken'],['SANTA DEAL','₹100 OFF above ₹499','Code SANTA100','#FFF6DB','farmhouse']]
+  :[['FIRST ORDER','Flat ₹50 OFF','Code WELCOME50','#FFF1E6','chicken-biryani'],['BIG ORDERS','₹100 OFF above ₹499','Code LOCA100','#E7F4EE','farmhouse'],['DINING OUT','Up to 25% off the bill','Book a table today','#F3E8F5','pepperoni']];
+ return '<div class="scroll" style="padding:14px 16px 0;scroll-snap-type:x mandatory">'+o.map((x,i)=>'<button data-act="offer" data-v="'+i+'" style="flex:0 0 86%;scroll-snap-align:start;border-radius:18px;background:'+x[3]+';display:flex;overflow:hidden;height:128px;text-align:left'+(XMAS?';border:2px dashed #D4A017':'')+'"><span style="flex:1;padding:16px"><span style="display:block;font-size:11px;font-weight:800;color:'+(XMAS?'#8A0D23':'var(--offer)')+'">'+x[0]+'</span><span style="display:block;font-size:20px;font-weight:800;margin-top:4px;line-height:1.15">'+x[1]+'</span><span class="mute" style="display:block;font-size:13px;margin-top:4px">'+x[2]+'</span></span><span style="width:42%">'+img(x[4])+'</span></button>').join('')+'</div>'}
+
+function fCount(){const f=S.f;return (f.sort!=='rel')+(f.minR>0)+f.fast+f.pure+f.offers+(!!f.price)+f.cuis.length}
+function deliveryList(){
+ const f=S.f;let l=R.filter(r=>M.some(m=>m.rid===r.id&&(!S.veg||m.veg)&&(!S.cat||m.cat===S.cat)));
+ if(f.minR)l=l.filter(r=>r.rating>=f.minR);if(f.fast)l=l.filter(r=>r.time<=25);if(f.pure)l=l.filter(r=>r.pure);if(f.offers)l=l.filter(r=>r.big);
+ if(f.price==='lt200')l=l.filter(r=>r.cost<200);if(f.price==='mid')l=l.filter(r=>r.cost>=200&&r.cost<=300);if(f.price==='gt300')l=l.filter(r=>r.cost>300);
+ if(f.cuis.length)l=l.filter(r=>r.tags.some(t=>f.cuis.includes(t)));
+ const s={rating:(a,b)=>b.rating-a.rating,time:(a,b)=>a.time-b.time,low:(a,b)=>a.cost-b.cost,high:(a,b)=>b.cost-a.cost}[f.sort];
+ return s?[...l].sort(s):l}
+
+function vHome(){
+ let h=head();
+ if(S.tab==='dining')return h+vDining();
+ if(S.veg)h+='<div style="margin:14px 16px 0;padding:12px 14px;border-radius:14px;background:#E6F4EA;color:#0E5A27;font-weight:700;font-size:14px" class="row">'+VEG+'Veg mode is on: only vegetarian dishes are shown</div>';
+ h+=offers();
+ if(XMAS)h+='<h2 style="padding:20px 16px 0;font-size:17px;font-weight:800">Christmas specials</h2><div class="scroll" style="padding:12px 16px 0;gap:12px">'+[20,22,21,8,12].map(i=>M[i]).filter(m=>!S.veg||m.veg).map(m=>'<button data-act="rest" data-v="'+m.rid+'" style="flex:0 0 150px;text-align:left"><span style="display:block;height:120px;border-radius:14px;overflow:hidden;border:2px solid #D4A017">'+img(m.img)+'</span><b style="display:block;font-size:13px;margin-top:6px;line-height:1.25">'+m.name+'</b><span class="mute" style="font-size:12px">'+money(m.price)+' · '+rs(m.rid).name+'</span></button>').join('')+'</div>';
+ h+='<h2 style="padding:20px 16px 0;font-size:17px;font-weight:800">What\'s on your mind?</h2><div class="scroll" style="padding:12px 16px 0;gap:14px">'+CATS.map(c=>'<button data-act="cat" data-v="'+c[0]+'" style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:72px"><span style="width:68px;height:68px;border-radius:34px;overflow:hidden;border:3px solid '+(S.cat===c[0]?'var(--brand)':'transparent')+'">'+img(c[2])+'</span><span style="font-size:12px;font-weight:'+(S.cat===c[0]?800:600)+'">'+c[1]+'</span></button>').join('')+'</div>';
+ const list=deliveryList(),f=S.f,n=fCount();
+ h+='<div class="scroll" style="padding:16px 16px 0;position:sticky;top:0;background:#fff;z-index:10;padding-bottom:8px">'+
+ '<button class="chip '+(n?'on':'')+'" data-act="sheet" data-v="filters">'+ic.filter+'Filters'+(n?' ('+n+')':'')+'</button>'+
+ '<button class="chip '+(f.sort!=='rel'?'on':'')+'" data-act="sheet" data-v="sort">'+ic.sort+'Sort ▾</button>'+
+ '<button class="chip '+(f.fast?'on':'')+'" data-act="fq" data-v="fast">Fast delivery</button>'+
+ '<button class="chip '+(f.minR===4?'on':'')+'" data-act="fq" data-v="r4">Rating 4.0+</button>'+
+ '<button class="chip '+(f.pure?'on':'')+'" data-act="fq" data-v="pure">'+VEG+'Pure veg</button>'+
+ '<button class="chip '+(f.offers?'on':'')+'" data-act="fq" data-v="offers">Great offers</button>'+
+ '<button class="chip '+(f.price==='lt200'?'on':'')+'" data-act="fq" data-v="lt200">Under ₹200</button>'+
+ (S.cat?'<button class="chip on" data-act="cat" data-v="'+S.cat+'">'+CATS.find(c=>c[0]===S.cat)[1]+' ✕</button>':'')+'</div>';
+ h+='<h2 style="padding:12px 16px 4px;font-size:17px;font-weight:800">'+list.length+' restaurant'+(list.length===1?'':'s')+' delivering to you</h2><div style="display:flex;flex-direction:column;gap:18px;padding:8px 16px 8px">'+
+ (list.length?list.map(r=>'<button data-act="rest" data-v="'+r.id+'" style="text-align:left;display:block;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px rgba(22,24,29,.10)"><span style="display:block;height:170px;position:relative">'+img(r.img)+'<span style="position:absolute;left:0;bottom:0;right:0;padding:24px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-weight:800;font-size:15px">'+r.offer+'</span></span><span style="display:block;padding:12px 14px 14px"><span class="row" style="justify-content:space-between"><b style="font-size:17px" class="row">'+(r.pure?VEG:'')+r.name+'</b><span class="rating">★ '+r.rating.toFixed(1)+'</span></span><span class="mute" style="display:block;font-size:13px;margin-top:3px">'+r.cuisine+'</span><span style="display:block;font-size:13px;margin-top:3px;font-weight:600">'+mins(r)+' · '+r.dist+' · '+money(r.cost)+' for one</span></span></button>').join(''):'<div style="text-align:center;padding:24px"><p class="mute">No restaurants match these filters.</p><button class="btn ghost" data-act="clearf" style="max-width:220px;margin:0 auto">Clear filters</button></div>')+
+ '</div><p class="sample">Sample restaurants, dishes and prices for this demo.</p>';
+ return h}
+
+function dineList(){const d=S.d;let l=R.slice();if(d.tb)l=l.filter(r=>r.tb);if(d.outdoor)l=l.filter(r=>r.outdoor);if(d.family)l=l.filter(r=>r.family);if(d.minR)l=l.filter(r=>r.rating>=d.minR);if(d.pure||S.veg)l=l.filter(r=>r.pure||S.veg&&!d.pure);return l}
+function vDining(){
+ const d=S.d,l=dineList();
+ let h='<div style="margin:14px 16px 0;border-radius:18px;overflow:hidden;position:relative;height:150px">'+img(XMAS?'butter-chicken':'pepperoni')+'<span style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.75),rgba(0,0,0,.1));color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:center"><span style="font-size:11px;font-weight:800;color:#FDE68A">'+(XMAS?'CHRISTMAS EVE DINNER':'DINING OUT')+'</span><span style="font-size:22px;font-weight:800;line-height:1.15;margin-top:4px">'+(XMAS?'Book your Christmas<br>dinner table':'Book a table,<br>save up to 25%')+'</span><span style="font-size:13px;margin-top:4px">Instant confirmation, no booking fee</span></span></div>';
+ h+='<div class="scroll" style="padding:16px 16px 8px;position:sticky;top:0;background:#fff;z-index:10">'+[['tb','Table booking'],['outdoor','Outdoor seating'],['family','Family dining'],['r4','Rating 4.0+'],['pure','Pure veg']].map(c=>'<button class="chip '+((c[0]==='r4'?d.minR===4:d[c[0]])?'on':'')+'" data-act="dq" data-v="'+c[0]+'">'+(c[0]==='pure'?VEG:'')+c[1]+'</button>').join('')+'</div>';
+ h+='<h2 style="padding:8px 16px 4px;font-size:17px;font-weight:800">'+l.length+' places to dine near you</h2><div style="display:flex;flex-direction:column;gap:18px;padding:8px 16px 8px">'+
+ (l.length?l.map(r=>'<button data-act="dine" data-v="'+r.id+'" style="text-align:left;display:block;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px rgba(22,24,29,.10)"><span style="display:block;height:170px;position:relative">'+img(r.img)+(r.tb?'<span style="position:absolute;top:12px;left:12px;background:#fff;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800">Table booking</span>':'')+'</span><span style="display:block;padding:12px 14px 0"><span class="row" style="justify-content:space-between"><b style="font-size:17px" class="row">'+(r.pure?VEG:'')+r.name+'</b><span class="rating">★ '+r.rating.toFixed(1)+'</span></span><span class="mute" style="display:block;font-size:13px;margin-top:3px">'+r.cuisine+'</span><span style="display:block;font-size:13px;margin-top:3px;font-weight:600">'+r.area+' · '+r.dist+' · '+money(r.two)+' for two</span></span><span style="display:block;margin:10px 14px 14px;background:#E6F4EA;color:#0E5A27;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:800">'+r.dine+'</span></button>').join(''):'<div style="text-align:center;padding:24px"><p class="mute">No places match these filters.</p><button class="btn ghost" data-act="cleard" style="max-width:220px;margin:0 auto">Clear filters</button></div>')+
+ '</div><p class="sample">Sample restaurants and offers for this demo.</p>';
+ return h}
+
+function vDine(){
+ const r=rs(S.rid),b=S.bk;
+ const slots=['12:30 PM','1:30 PM','2:30 PM','7:00 PM','8:00 PM','9:00 PM','10:00 PM'];
+ return '<div style="height:240px;position:relative">'+img(r.img)+'<button class="icon" data-act="tabgo" data-v="dining" aria-label="Back" style="position:absolute;top:12px;left:12px;background:#fff">'+ic.back+'</button></div>'+
+ '<div style="margin:-40px 16px 0;position:relative;background:#fff;border-radius:20px;padding:18px;box-shadow:0 6px 24px rgba(22,24,29,.12)"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1 style="font-size:23px;font-weight:800">'+r.name+'</h1><div class="mute" style="font-size:13px;margin-top:3px">'+r.cuisine+'</div><div style="font-size:13px;margin-top:3px">'+r.area+', Jaipur · '+r.dist+'</div></div><span class="rating" style="font-size:14px;padding:4px 8px">★ '+r.rating.toFixed(1)+'</span></div>'+
+ '<div style="font-size:13px;font-weight:700;color:var(--veg);margin-top:8px">'+r.open+'</div><div class="mute" style="font-size:13px">'+money(r.two)+' for two (approx.)</div>'+
+ '<div class="wrap" style="margin-top:10px">'+r.feats.map(x=>'<span style="background:var(--bg);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700">'+x+'</span>').join('')+'</div>'+
+ '<div style="margin-top:12px;background:#E6F4EA;color:#0E5A27;border-radius:10px;padding:10px;font-size:14px;font-weight:800">'+r.dine+'</div>'+
+ '<div class="row" style="margin-top:12px;gap:8px"><button class="chip" data-act="call" style="flex:1;justify-content:center">'+ic.phone+'Call</button><button class="chip" data-act="dir" style="flex:1;justify-content:center">'+ic.pin+'Directions</button><button class="chip" data-act="rest" data-v="'+r.id+'" style="flex:1;justify-content:center">Menu</button></div></div>'+
+ (r.tb?'<div class="pad" style="display:flex;flex-direction:column;gap:6px"><h2 style="font-size:19px;font-weight:800;margin-top:6px">Book a table</h2>'+
+ '<h3 style="font-size:14px;margin-top:10px">Date</h3><div class="scroll">'+[0,1,2,3,4].map(n=>'<button class="chip '+(b.day===n?'on':'')+'" data-act="bday" data-v="'+n+'" style="flex-direction:column;height:56px;gap:0;justify-content:center;min-width:72px"><span>'+dayLabel(n)+'</span><span class="mute" style="font-size:11px;font-weight:600">'+dateTxt(n)+'</span></button>').join('')+'</div>'+
+ '<h3 style="font-size:14px;margin-top:12px">Time</h3><div class="wrap">'+slots.map(t=>'<button class="chip '+(b.slot===t?'on':'')+'" data-act="bslot" data-v="'+t+'">'+t+'</button>').join('')+'</div>'+
+ '<h3 style="font-size:14px;margin-top:12px">Guests</h3><div class="row"><div class="step" style="width:140px"><button data-act="guest" data-v="-1" aria-label="Fewer guests">−</button>'+b.guests+'<button data-act="guest" data-v="1" aria-label="More guests">+</button></div><span class="mute" style="font-size:13px">'+b.guests+' '+(b.guests===1?'person':'people')+'</span></div>'+
+ '<h3 style="font-size:14px;margin-top:12px">Occasion (optional)</h3><div class="wrap">'+(XMAS?['Christmas dinner','Birthday','Anniversary','Office party']:['Birthday','Anniversary','Date night','Business']).map(t=>'<button class="chip '+(b.req===t?'on':'')+'" data-act="breq" data-v="'+t+'">'+t+'</button>').join('')+'</div>'+
+ '<button class="btn" data-act="book" style="margin-top:18px" '+(b.slot?'':'disabled')+'>'+(b.slot?'Book for '+b.guests+' · '+dayLabel(b.day)+', '+b.slot:'Pick a time to book')+'</button><p class="mute" style="font-size:12px;text-align:center;margin:4px 0 0">Free booking. The offer applies when you pay the bill in the app.</p></div>'
+ :'<div class="pad"><div class="card" style="background:var(--bg)"><b>Walk-in only</b><p class="mute" style="margin:4px 0 0;font-size:14px">This place does not take table bookings. Just walk in, and show the app at billing to get the offer.</p></div></div>')+'<div style="height:12px"></div>'}
+
+function itemRow(m){
+ const q=S.cart[m.id]||0;
+ return '<div style="display:flex;gap:14px;padding:18px 0;border-bottom:1px solid #EEF0F2"><div style="flex:1;display:flex;flex-direction:column;gap:4px"><div class="row" style="gap:6px">'+(m.veg?VEG:NON)+(m.best?'<span style="font-size:11px;font-weight:800;color:var(--offer)">★ Bestseller</span>':'')+'</div><b style="font-size:16px">'+m.name+'</b><b>'+money(m.price)+'</b><span class="mute" style="font-size:13px">'+m.desc+'</span></div>'+
+ '<div style="width:130px;flex:none;position:relative;padding-bottom:18px"><div style="height:118px;border-radius:14px;overflow:hidden">'+img(m.img)+'</div><div style="position:absolute;left:12px;right:12px;bottom:0">'+(q?'<div class="step"><button data-act="dec" data-v="'+m.id+'" aria-label="Remove one">−</button>'+q+'<button data-act="inc" data-v="'+m.id+'" aria-label="Add one">+</button></div>':'<button class="add" data-act="inc" data-v="'+m.id+'">ADD</button>')+'</div></div></div>'}
+function cartBar(){const n=cartCount();if(!n)return '';const b=bill();return '<div style="position:sticky;bottom:66px;padding:10px 16px;z-index:15"><button data-act="go" data-v="cart" style="width:100%;height:56px;border-radius:14px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 18px;box-shadow:0 6px 18px rgba(0,0,0,.25)"><span style="text-align:left"><span style="display:block;font-size:12px">'+n+' item'+(n>1?'s':'')+' added</span><b style="font-size:16px">'+money(b.total)+'</b></span><b>View cart ›</b></button></div>'}
+
+function vRest(){
+ const r=rs(S.rid);let items=M.filter(m=>m.rid===r.id);
+ if(S.veg||S.mf==='veg')items=items.filter(m=>m.veg);
+ if(S.mf==='non')items=items.filter(m=>!m.veg);
+ if(S.best)items=items.filter(m=>m.best);
+ if(S.mp==='low')items=[...items].sort((a,b)=>a.price-b.price);if(S.mp==='high')items=[...items].sort((a,b)=>b.price-a.price);
+ return '<div style="height:230px;position:relative">'+img(r.img)+'<button class="icon" data-act="go" data-v="home" aria-label="Back" style="position:absolute;top:12px;left:12px;background:#fff">'+ic.back+'</button></div>'+
+ '<div style="margin:-40px 16px 0;position:relative;background:#fff;border-radius:20px;padding:18px;box-shadow:0 6px 24px rgba(22,24,29,.12)"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1 style="font-size:23px;font-weight:800">'+r.name+'</h1><div class="mute" style="font-size:13px;margin-top:3px">'+r.cuisine+'</div></div><div style="background:var(--veg);color:#fff;border-radius:8px;padding:4px 8px;text-align:center;flex:none"><b>★ '+r.rating.toFixed(1)+'</b><div style="font-size:10px">1.2k ratings</div></div></div>'+
+ '<div class="row" style="gap:14px;font-size:13px;font-weight:700;padding-top:10px;margin-top:10px;border-top:1px dashed #D5D9DE"><span>'+mins(r)+'</span><span class="mute">'+r.dist+'</span><span class="mute">'+money(r.cost)+' for one</span></div>'+
+ '<div style="margin-top:10px;background:#FFF1E6;color:var(--offer);border-radius:8px;padding:7px 10px;font-size:13px;font-weight:800">'+r.offer+(r.pure?' · Pure veg restaurant':'')+'</div></div>'+
+ '<div class="scroll" style="padding:18px 16px 4px;position:sticky;top:0;background:#fff;z-index:10;padding-bottom:10px">'+(S.veg?'<span class="chip on">'+VEG+'Veg mode on</span>':'<button class="chip '+(S.mf==='veg'?'on':'')+'" data-act="mf" data-v="veg">'+VEG+'Veg</button><button class="chip '+(S.mf==='non'?'on':'')+'" data-act="mf" data-v="non">'+NON+'Non-veg</button>')+'<button class="chip '+(S.best?'on':'')+'" data-act="best">Bestseller</button><button class="chip '+(S.mp==='low'?'on':'')+'" data-act="mp" data-v="low">Price: low to high</button><button class="chip '+(S.mp==='high'?'on':'')+'" data-act="mp" data-v="high">Price: high to low</button></div>'+
+ '<h2 style="padding:10px 16px 0;font-size:18px;font-weight:800">Menu ('+items.length+')</h2><div style="padding:0 16px">'+(items.length?items.map(itemRow).join(''):'<p class="mute" style="padding:20px 0">No dishes match this filter.</p>')+'</div><div style="height:16px"></div>'+cartBar()}
+
+function vSearch(){
+ const q=S.q.trim().toLowerCase();
+ const dishes=q?M.filter(m=>(m.name+' '+m.cat).toLowerCase().includes(q)&&(!S.veg||m.veg)):[];
+ const rests=q?R.filter(r=>(r.name+' '+r.cuisine).toLowerCase().includes(q)):[];
+ return '<div class="row pad" style="padding-bottom:8px"><button class="icon" data-act="go" data-v="home" aria-label="Back">'+ic.back+'</button><label style="flex:1;height:48px;border:1.5px solid var(--brand);border-radius:12px;display:flex;align-items:center;gap:8px;padding:0 12px">'+ic.search+'<input id="q" data-in="q" value="'+S.q.replace(/"/g,'&quot;')+'" placeholder="Search biryani, pizza, cake…" aria-label="Search" style="border:0;outline:0;width:100%;font-size:16px;background:transparent"></label></div>'+
+ (!q?'<h2 style="padding:8px 16px;font-size:15px" class="mute">Popular searches</h2><div class="wrap" style="padding:0 16px">'+(XMAS?['Christmas','Cake','Biryani','Pizza','Butter chicken','Swiss roll']:['Biryani','Pizza','Dosa','Burger','Cake','Fried rice']).map(t=>'<button class="chip" data-act="qs" data-v="'+t+'">'+t+'</button>').join('')+'</div>'
+ :(rests.length?'<h2 style="padding:12px 16px 4px;font-size:15px">Restaurants</h2>'+rests.map(r=>'<button data-act="rest" data-v="'+r.id+'" class="row" style="padding:8px 16px;width:100%;text-align:left"><span style="width:56px;height:56px;border-radius:12px;overflow:hidden;flex:none">'+img(r.img)+'</span><span><b style="display:block">'+r.name+'</b><span class="mute" style="font-size:13px">★ '+r.rating.toFixed(1)+' · '+mins(r)+'</span></span></button>').join(''):'')+
+ '<h2 style="padding:12px 16px 4px;font-size:15px">Dishes</h2><div style="padding:0 16px">'+(dishes.length?dishes.map(m=>'<div class="mute" style="font-size:12px;padding-top:10px">from '+rs(m.rid).name+'</div>'+itemRow(m)).join(''):'<p class="mute">No dishes found for “'+S.q.replace(/</g,'&lt;')+'”.</p>')+'</div>')+'<div style="height:16px"></div>'+cartBar()}
+
+function vCart(){
+ const b=bill();
+ if(!b.items.length)return '<div class="row pad"><button class="icon" data-act="go" data-v="home" aria-label="Back">'+ic.back+'</button><h1 style="font-size:19px">Cart</h1></div><div style="text-align:center;padding:60px 24px"><div style="width:120px;height:120px;border-radius:60px;overflow:hidden;margin:0 auto 18px">'+img(XMAS?'choco-cake':'masala-dosa')+'</div><h2 style="font-size:20px">Your cart is empty</h2><p class="mute">Add something tasty from a restaurant near you.</p><button class="btn" data-act="go" data-v="home" style="max-width:260px;margin:16px auto 0">Browse restaurants</button></div>';
+ const r=rs(cartRid());const cp=COUPONS.find(c=>c.code===S.coupon);
+ const line=(l,v,st)=>'<div class="row" style="justify-content:space-between;'+(st||'')+'"><span>'+l+'</span><span>'+v+'</span></div>';
+ return '<div style="background:var(--bg);flex:1;display:flex;flex-direction:column"><div class="row" style="background:#fff;padding:12px 8px"><button class="icon" data-act="rest" data-v="'+r.id+'" aria-label="Back">'+ic.back+'</button><div><h1 style="font-size:18px">'+r.name+'</h1><div class="mute" style="font-size:12px">Delivery in '+mins(r)+' to Home</div></div></div>'+
+ '<div style="display:flex;flex-direction:column;gap:12px;padding:12px 16px">'+
+ '<div class="card" style="padding-top:4px;padding-bottom:4px">'+b.items.map(i=>'<div class="row" style="padding:12px 0;border-bottom:1px solid #EEF0F2"><span style="width:48px;height:48px;border-radius:10px;overflow:hidden;flex:none">'+img(i.img)+'</span><span style="flex:1"><span class="row" style="gap:6px">'+(i.veg?VEG:NON)+'<b style="font-size:14px">'+i.name+'</b></span><span class="mute" style="font-size:13px">'+money(i.price)+'</span></span><span class="row" style="gap:0;border:1px solid #D5D9DE;border-radius:8px;color:var(--brand);font-weight:800"><button data-act="dec" data-v="'+i.id+'" aria-label="Remove one" style="width:32px;height:34px;color:var(--brand);font-size:17px;font-weight:800">−</button>'+i.q+'<button data-act="inc" data-v="'+i.id+'" aria-label="Add one" style="width:32px;height:34px;color:var(--brand);font-size:17px;font-weight:800">+</button></span></div>').join('')+'<button data-act="rest" data-v="'+r.id+'" style="padding:12px 0;font-weight:800;color:var(--brand)">+ Add more items</button></div>'+
+ '<button class="card row" data-act="sheet" data-v="coupons" style="text-align:left;width:100%"><span style="color:var(--offer)">'+ic.tag+'</span><span style="flex:1"><b style="display:block">'+(cp&&b.off?cp.code+' applied':cp?cp.code+' not applicable yet':'Apply coupon')+'</b><span class="mute" style="font-size:12px">'+(cp&&b.off?'You saved ₹'+b.off+' on this order':cp?'Add ₹'+(cp.min-b.total)+' more to use it':'See offers for this order')+'</span></span><b style="color:var(--brand)">'+(cp?'Change':'View')+' ›</b></button>'+
+ '<div class="card"><b>Delivery instructions</b><div class="wrap" style="margin-top:10px">'+['No-contact delivery',"Don't ring the bell",'Leave at the gate','Avoid calling'].map(t=>'<button class="chip '+(S.inst[t]?'on':'')+'" data-act="inst" data-v="'+t+'">'+t+'</button>').join('')+'</div></div>'+
+ '<div class="card"><b>Tip your delivery partner</b><div class="mute" style="font-size:12px">The full tip goes to them</div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px">'+[10,20,30,50].map(t=>'<button class="chip '+(S.tip===t?'on':'')+'" data-act="tip" data-v="'+t+'" style="justify-content:center;height:42px">₹'+t+'</button>').join('')+'</div></div>'+
+ '<div class="card" style="display:flex;flex-direction:column;gap:9px;font-size:14px"><b>Bill details</b>'+line('Item total',money(b.total))+line('Delivery fee',b.fee?money(b.fee):'<b style="color:var(--veg)">FREE</b>')+line('Platform fee','₹5')+line('GST and restaurant charges',money(b.gst))+(b.off?line('Coupon '+cp.code,'−'+money(b.off),'color:var(--veg);font-weight:700'):'')+line('Delivery partner tip',money(b.tip))+line('<b>To pay</b>','<b>'+money(b.pay)+'</b>','border-top:1px solid #EEF0F2;padding-top:10px;font-size:16px')+'</div>'+
+ '<div class="card"><b>Pay using</b>'+[['upi','UPI (GPay, PhonePe, Paytm)'],['card','Credit / debit card'],['cod','Cash on delivery']].map(p=>'<label class="row" style="padding:10px 0;font-size:14px;font-weight:600;cursor:pointer"><input type="radio" name="pay" data-act="pay" value="'+p[0]+'" '+(S.pay===p[0]?'checked':'')+' style="width:20px;height:20px;accent-color:var(--brand)">'+p[1]+'</label>').join('')+'<div class="mute" style="font-size:12px">Demo: no money is charged.</div></div>'+
+ '<div class="card row"><span>'+ic.pin+'</span><span style="flex:1"><b style="display:block">Delivering to Home</b><span class="mute" style="font-size:12px">Flat 302, Sector 14, near City Mall, Jaipur</span></span></div>'+
+ '</div><div style="position:sticky;bottom:66px;background:#fff;padding:12px 16px;border-top:1px solid var(--line);margin-top:auto"><button class="btn" data-act="place" style="justify-content:space-between;padding:0 18px"><span>'+money(b.pay)+'</span><span>Place order ›</span></button></div></div>'}
+
+function riderX(p){const px=p<.44?40:p<.77?40+(p-.44)/.33*140:180+(p-.77)/.23*130;return px/390*100}
+function riderY(p){const py=p<.44?230-p/.44*80:p<.77?150:150-(p-.77)/.23*90;return py/300*100}
+function vTrack(){
+ const o=S.orders.find(x=>x.id===S.track);if(!o)return vOrders();
+ const st=o.step,done=st>=5,p=Math.min(1,Math.max(0,(st-2)/3));const eta=Math.max(0,18-st*4);
+ return '<div style="background:var(--bg);flex:1"><div style="position:relative;height:300px;background:#E8EDE9;overflow:hidden"><svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><path d="M-10 60H400M-10 150H400M-10 240H400M40-10V310M180-10V310M310-10V310" stroke="#fff" stroke-width="14"/><path d="M-10 105H400M110-10V310M250-10V310" stroke="#fff" stroke-width="6"/><rect x="54" y="74" width="42" height="60" rx="4" fill="#D3DED6"/><rect x="194" y="164" width="44" height="60" rx="4" fill="#D3DED6"/><rect x="262" y="118" width="36" height="20" rx="4" fill="#CFE3D6"/><path d="M40 230V150H180V60H310" fill="none" stroke="#0F7B55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="230" r="11" fill="#fff" stroke="#16181D" stroke-width="3"/><circle cx="310" cy="60" r="11" fill="#0F7B55"/><circle cx="310" cy="60" r="4" fill="#fff"/></svg>'+
+ '<div style="position:absolute;left:'+riderX(p)+'%;top:'+riderY(p)+'%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:17px;background:var(--sun);border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);transition:left 1s,top 1s"></div>'+
+ '<button class="icon" data-act="go" data-v="home" aria-label="Back to home" style="position:absolute;top:12px;left:12px;background:#fff">'+ic.back+'</button></div>'+
+ '<div style="margin:-30px 16px 0;position:relative;background:'+(done?'var(--veg)':'var(--brand)')+';color:#fff;border-radius:18px;padding:16px 18px"><div style="font-size:13px;opacity:.95">Order #'+o.id+' · '+o.rname+'</div><h1 style="font-size:24px;font-weight:800;margin-top:4px">'+(done?(XMAS?'Delivered. Merry Christmas!':'Delivered. Enjoy your meal!'):'Arriving in '+eta+' mins')+'</h1><div style="font-size:13px;margin-top:2px">'+STEPS[st]+'</div></div>'+
+ '<div style="display:flex;flex-direction:column;gap:12px;padding:12px 16px 16px">'+
+ (st>=3?'<div class="card row"><span style="width:48px;height:48px;border-radius:24px;background:#FCE3B4;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none">RK</span><span style="flex:1"><b style="display:block">Rahul Kumar</b><span class="mute" style="font-size:12px">Delivery partner · ★ 4.8</span></span><button class="icon" data-act="call" aria-label="Call delivery partner" style="border:1px solid #D5D9DE;color:var(--brand)">'+ic.phone+'</button><button class="icon" data-act="call" aria-label="Chat with delivery partner" style="border:1px solid #D5D9DE;color:var(--brand)">'+ic.chat+'</button></div>':'')+
+ '<div class="card"><b>Order status</b><div style="margin-top:12px">'+STEPS.map((s,i)=>'<div style="display:flex;gap:12px"><div style="display:flex;flex-direction:column;align-items:center;width:22px"><span style="width:22px;height:22px;border-radius:11px;border:2px solid '+(i<=st?'var(--brand)':'#C4C9CF')+';background:'+(i<st||done?'var(--brand)':'#fff')+';color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">'+(i<st||done?'✓':'')+'</span>'+(i<5?'<span style="width:2px;height:26px;background:'+(i<st?'var(--brand)':'#D5D9DE')+'"></span>':'')+'</div><div style="padding-bottom:8px"><div style="font-size:14px;font-weight:'+(i===st?800:600)+';color:'+(i>st?'var(--mute)':'var(--ink)')+'">'+s+'</div><div class="mute" style="font-size:12px">'+(i<=st?o.times[i]||'':'')+'</div></div></div>').join('')+'</div></div>'+
+ (done?'<div class="card" style="text-align:center"><b>How was your food?</b><div class="row" style="justify-content:center;margin-top:8px">'+[1,2,3,4,5].map(n=>'<button data-act="rate" data-v="'+n+'" aria-label="'+n+' stars" style="font-size:32px;color:'+(n<=(o.rating||0)?'var(--sun)':'#D5D9DE')+';width:44px;height:44px">★</button>').join('')+'</div>'+(o.rating?'<div class="mute" style="font-size:13px">Thanks for rating!</div>':'')+'</div>':'')+
+ '<div class="card" style="display:flex;flex-direction:column;gap:8px;font-size:14px"><b>Order summary</b>'+o.items.map(i=>'<div class="row" style="justify-content:space-between"><span class="row" style="gap:6px">'+(i.veg?VEG:NON)+i.q+' × '+i.name+'</span><span>'+money(i.q*i.price)+'</span></div>').join('')+'<div class="row" style="justify-content:space-between;border-top:1px solid #EEF0F2;padding-top:8px;font-weight:800"><span>Paid · '+o.payTxt+'</span><span>'+money(o.pay)+'</span></div></div>'+
+ '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><button class="btn ghost" data-act="help">Need help?</button><button class="btn ghost" data-act="go" data-v="home">Order more</button></div></div></div>'}
+
+function vOrders(){
+ const seg='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 16px 14px">'+[['orders','Delivery orders ('+S.orders.length+')'],['bookings','Table bookings ('+S.bookings.length+')']].map(t=>'<button class="chip '+(S.otab===t[0]?'on':'')+'" data-act="otab" data-v="'+t[0]+'" style="justify-content:center">'+t[1]+'</button>').join('')+'</div>';
+ let body;
+ if(S.otab==='bookings')body=S.bookings.length?'<div style="display:flex;flex-direction:column;gap:12px;padding:0 16px 16px">'+S.bookings.map(k=>'<div style="border:1px solid var(--line);border-radius:16px;padding:14px"><div class="row"><span style="width:52px;height:52px;border-radius:12px;overflow:hidden;flex:none">'+img(k.img)+'</span><span style="flex:1"><b style="display:block">'+k.rname+'</b><span class="mute" style="font-size:12px">Booking #'+k.id+'</span></span><span style="font-size:12px;font-weight:800;color:'+(k.cancelled?'var(--non)':'var(--veg)')+'">'+(k.cancelled?'Cancelled':'Confirmed')+'</span></div><div class="row" style="margin-top:10px;font-size:14px;font-weight:700">'+ic.cal+k.when+' · '+k.guests+' guests'+(k.req?' · '+k.req:'')+'</div><div style="margin-top:8px;font-size:13px;color:#0E5A27;font-weight:700">'+k.offer+'</div>'+(k.cancelled?'':'<div class="row" style="margin-top:10px;gap:8px"><button class="chip" data-act="dir">Directions</button><button class="chip" data-act="cancelbk" data-v="'+k.id+'">Cancel booking</button></div>')+'</div>').join('')+'</div>'
+  :'<div style="text-align:center;padding:50px 24px"><h2 style="font-size:19px">No table bookings yet</h2><p class="mute">Book a table from the Dining out tab.</p><button class="btn" data-act="tabgo" data-v="dining" style="max-width:260px;margin:12px auto 0">Explore dining</button></div>';
+ else body=S.orders.length?'<div style="display:flex;flex-direction:column;gap:12px;padding:0 16px 16px">'+S.orders.map(o=>'<div style="border:1px solid var(--line);border-radius:16px;padding:14px"><div class="row"><span style="width:52px;height:52px;border-radius:12px;overflow:hidden;flex:none">'+img(o.img)+'</span><span style="flex:1"><b style="display:block">'+o.rname+'</b><span class="mute" style="font-size:12px">#'+o.id+' · '+o.date+'</span></span><span style="font-size:12px;font-weight:800;color:'+(o.step>=5?'var(--veg)':'var(--offer)')+'">'+(o.step>=5?'Delivered':'On the way')+'</span></div><div class="mute" style="font-size:13px;margin:10px 0">'+o.items.map(i=>i.q+' × '+i.name).join(', ')+'</div><div class="row" style="justify-content:space-between"><b>'+money(o.pay)+'</b><span class="row" style="gap:8px"><button class="chip" data-act="trackid" data-v="'+o.id+'">Track</button><button class="chip on" data-act="reorder" data-v="'+o.id+'">Reorder</button></span></div></div>').join('')+'</div>'
+  :'<div style="text-align:center;padding:50px 24px"><h2 style="font-size:19px">No orders yet</h2><p class="mute">Your delivery orders will show up here.</p><button class="btn" data-act="go" data-v="home" style="max-width:260px;margin:12px auto 0">Order food</button></div>';
+ return '<div class="row pad"><h1 style="font-size:22px;font-weight:800">Your orders</h1></div>'+seg+body}
+
+function vProfile(){
+ const u=S.user||{name:'Guest',phone:''};
+ return '<div style="background:var(--brand);color:#fff;padding:28px 16px;display:flex;align-items:center;gap:14px"><span style="width:64px;height:64px;border-radius:32px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800">'+u.name[0]+'</span><span><h1 style="font-size:22px;font-weight:800">'+u.name+'</h1><span style="opacity:.95">'+(u.phone?'+91 '+u.phone:'Not logged in')+'</span></span></div>'+
+ '<div style="padding:8px 16px">'+[['Saved addresses','Home, Work'],['Payment methods','UPI, cards'],['Locashop Wallet','Balance ₹0'],['Favourite restaurants','Save places you love'],['Refer and earn','Invite friends to Locashop'],['Help and support','locashop.tech@gmail.com'],['About this demo','Sample data, no real orders']].map(x=>'<button data-act="prow" data-v="'+x[0]+'" class="row" style="width:100%;text-align:left;padding:16px 0;border-bottom:1px solid #EEF0F2"><span style="flex:1"><b style="display:block">'+x[0]+'</b><span class="mute" style="font-size:13px">'+x[1]+'</span></span><span class="mute">›</span></button>').join('')+
+ '<button class="btn ghost" data-act="logout" style="margin-top:20px">'+(S.user?'Log out':'Log in')+'</button><button data-act="reset" class="mute" style="width:100%;padding:14px;font-weight:700;font-size:13px">Reset demo data</button></div>'+
+ '<p class="sample">Food photos: Foodish image set (MIT licence). Restaurants and prices are samples.</p>'}
+
+function render(){
+ const v={login:vLogin,home:vHome,rest:vRest,dine:vDine,search:vSearch,cart:vCart,track:vTrack,orders:vOrders,profile:vProfile}[S.screen]||vHome;
+ document.getElementById('app').innerHTML=v()+(S.screen==='login'?'':nav());
+ drawLayer();snap();
+}
+function opt(on,act,v,label){return '<button class="chip '+(on?'on':'')+'" data-act="'+act+'" data-v="'+v+'">'+label+'</button>'}
+function drawLayer(){
+ let h='';const f=S.tf||S.f;
+ if(S.sheet==='filters')h='<div class="sheet-bg" data-act="close"><div class="sheet" role="dialog" aria-label="Filters"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">Filters and sorting</h2><button data-act="tclear" style="color:var(--brand);font-weight:800;padding:8px">Clear all</button></div>'+
+  '<h3>Sort by</h3><div class="wrap">'+SORTS.map(s=>opt(f.sort===s[0],'tsort',s[0],s[1])).join('')+'</div>'+
+  '<h3>Rating</h3><div class="wrap">'+[[0,'Any'],[3.5,'3.5+'],[4,'4.0+'],[4.5,'4.5+']].map(r=>opt(f.minR===r[0],'trate',r[0],'★ '+r[1])).join('')+'</div>'+
+  '<h3>Cost for one</h3><div class="wrap">'+[['','Any'],['lt200','Under ₹200'],['mid','₹200–₹300'],['gt300','Over ₹300']].map(p=>opt(f.price===p[0],'tprice',p[0],p[1])).join('')+'</div>'+
+  '<h3>Cuisines</h3><div class="wrap">'+CUIS.map(c=>opt(f.cuis.includes(c),'tcuis',c,c)).join('')+'</div>'+
+  '<h3>More</h3><div class="wrap">'+opt(f.fast,'tflag','fast','Fast delivery (under 25 min)')+opt(f.pure,'tflag','pure',VEG+'Pure veg')+opt(f.offers,'tflag','offers','Great offers')+'</div>'+
+  '<button class="btn" data-act="tapply" style="margin-top:22px">Show '+(()=>{const keep=S.f;S.f=f;const n=deliveryList().length;S.f=keep;return n})()+' restaurants</button></div></div>';
+ if(S.sheet==='sort')h='<div class="sheet-bg" data-act="close"><div class="sheet" role="dialog" aria-label="Sort"><h2 style="font-size:20px;margin-bottom:8px">Sort by</h2>'+SORTS.map(s=>'<label class="row" style="padding:12px 0;font-weight:700;cursor:pointer;border-bottom:1px solid #EEF0F2"><input type="radio" name="sort" data-act="psort" value="'+s[0]+'" '+(S.f.sort===s[0]?'checked':'')+' style="width:20px;height:20px;accent-color:var(--brand)">'+s[1]+'</label>').join('')+'</div></div>';
+ if(S.sheet==='coupons'){const b=bill();h='<div class="sheet-bg" data-act="close"><div class="sheet" role="dialog" aria-label="Coupons"><h2 style="font-size:19px;margin-bottom:12px">Apply coupon</h2>'+COUPONS.map(c=>{const ok=b.total>=c.min;return '<div style="border:1.5px dashed '+(ok?'var(--brand)':'#D5D9DE')+';border-radius:14px;padding:14px;margin-bottom:10px"><div class="row" style="justify-content:space-between"><b style="font-size:16px;letter-spacing:.5px">'+c.code+'</b><button class="chip '+(S.coupon===c.code?'on':'')+'" data-act="apply" data-v="'+c.code+'" '+(ok?'':'disabled style="opacity:.5"')+'>'+(S.coupon===c.code?'Applied':'Apply')+'</button></div><div class="mute" style="font-size:13px;margin-top:4px">'+c.txt+(ok?'':' · add ₹'+(c.min-b.total)+' more')+'</div></div>'}).join('')+(S.coupon?'<button class="btn ghost" data-act="apply" data-v="">Remove coupon</button>':'')+'</div></div>'}
+ if(S.sheet==='swap')h='<div class="sheet-bg" data-act="close"><div class="sheet" role="dialog" aria-label="Replace cart"><h2 style="font-size:19px">Replace cart items?</h2><p class="mute">Your cart has dishes from '+rs(cartRid()).name+'. Start a new cart with '+rs(ms(S.pending).rid).name+'?</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><button class="btn ghost" data-act="close">No</button><button class="btn" data-act="swap">Yes, replace</button></div></div></div>';
+ if(S.sheet==='booked'){const k=S.bookings[0];h='<div class="sheet-bg" data-act="close"><div class="sheet" role="dialog" aria-label="Booking confirmed" style="text-align:center"><div style="width:84px;height:84px;border-radius:42px;background:var(--veg);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;animation:pop .5s ease-out">'+ic.check+'</div><h2 style="font-size:22px">Table booked!</h2><p style="margin:6px 0 0;font-weight:700">'+k.rname+'</p><p class="mute" style="margin:4px 0 0">'+k.when+' · '+k.guests+' guests'+(k.req?' · '+k.req:'')+'</p><p class="mute" style="margin:4px 0 14px;font-size:13px">Booking #'+k.id+' · '+k.offer+'</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><button class="btn ghost" data-act="seebk">View booking</button><button class="btn" data-act="close">Done</button></div></div></div>'}
+ if(S.placing)h+='<div class="sheet-bg" style="align-items:center;background:var(--brand)"><div style="text-align:center;color:#fff"><div style="width:110px;height:110px;border-radius:55px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;animation:pop .5s ease-out">'+ic.check+'</div><h2 style="font-size:24px">Order placed!</h2><p style="opacity:.95">Sending it to the restaurant…</p></div></div>';
+ if(S.toast)h+='<div class="toast" role="status">'+S.toast+'</div>';
+ document.getElementById('layer').innerHTML=h;
+}
+
+function addItem(id){const m=ms(id);const cr=cartRid();if(cr&&cr!==m.rid){S.pending=id;S.sheet='swap';drawLayer();return}S.cart[id]=(S.cart[id]||0)+1;save();render()}
+function now(){return new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}
+let timer=null;
+function runTrack(){clearInterval(timer);timer=setInterval(()=>{const o=S.orders.find(x=>x.step<5);if(!o){clearInterval(timer);return}o.step++;o.times[o.step]=now();save();if(S.screen==='track'&&S.track===o.id)render();else if(o.step===5)toast('Order #'+o.id+' delivered!')},6000)}
+const tf=()=>{if(!S.tf)S.tf=JSON.parse(JSON.stringify(S.f));return S.tf};
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-act]');if(!t)return;
+ const a=t.dataset.act,v=t.dataset.v;
+ if(a==='close'&&t.classList.contains('sheet-bg')&&e.target!==t)return;
+ switch(a){
+ case 'go':go(v);break;
+ case 'otp':S.otpSent=true;render();setTimeout(()=>{const o=document.getElementById('otp');o&&o.focus()},50);break;
+ case 'chgphone':S.otpSent=false;render();break;
+ case 'verify':{const o=document.getElementById('otp').value;if(!/^\d{4}$/.test(o)){toast('Enter any 4 digits, for example 1234');break}S.user={name:'Locashop user',phone:S.phone};save();go('home');toast(XMAS?'Welcome! Merry Christmas':'Welcome to Locashop!');break}
+ case 'skip':S.skipped=true;save();go('home');break;
+ case 'tab':S.tab=v;render();break;
+ case 'tabgo':go('home',{tab:v});break;
+ case 'veg':S.veg=!S.veg;save();render();toast(S.veg?'Veg mode on: only veg dishes shown':'Veg mode off');break;
+ case 'cat':S.cat=S.cat===v?null:v;render();break;
+ case 'offer':if(S.tab==='delivery'&&(XMAS?v==='1':v==='2'))go('home',{tab:'dining'});else toast('Coupon codes apply at checkout');break;
+ case 'fq':{const f=S.f;if(v==='fast')f.fast=!f.fast;if(v==='r4')f.minR=f.minR===4?0:4;if(v==='pure')f.pure=!f.pure;if(v==='offers')f.offers=!f.offers;if(v==='lt200')f.price=f.price==='lt200'?'':'lt200';render();break}
+ case 'clearf':S.f=F0();S.cat=null;render();break;
+ case 'dq':{const d=S.d;if(v==='r4')d.minR=d.minR===4?0:4;else d[v]=!d[v];render();break}
+ case 'cleard':S.d=D0();render();break;
+ case 'sheet':S.sheet=v;S.tf=null;drawLayer();break;
+ case 'tsort':tf().sort=v;drawLayer();break;
+ case 'trate':tf().minR=+v;drawLayer();break;
+ case 'tprice':tf().price=v;drawLayer();break;
+ case 'tcuis':{const c=tf().cuis;const i=c.indexOf(v);i<0?c.push(v):c.splice(i,1);drawLayer();break}
+ case 'tflag':tf()[v]=!tf()[v];drawLayer();break;
+ case 'tclear':S.tf=F0();drawLayer();break;
+ case 'tapply':S.f=tf();S.tf=null;S.sheet=null;render();break;
+ case 'psort':break;
+ case 'rest':go('rest',{rid:v,mf:'all',best:false,mp:''});break;
+ case 'dine':go('dine',{rid:v,bk:{day:XMAS&&new Date().getMonth()===11&&new Date().getDate()<24?24-new Date().getDate():0,slot:'',guests:2,req:XMAS?'Christmas dinner':''}});break;
+ case 'mf':S.mf=S.mf===v?'all':v;render();break;
+ case 'mp':S.mp=S.mp===v?'':v;render();break;
+ case 'best':S.best=!S.best;render();break;
+ case 'bday':S.bk.day=+v;render();break;
+ case 'bslot':S.bk.slot=v;render();break;
+ case 'guest':S.bk.guests=Math.min(20,Math.max(1,S.bk.guests+ +v));render();break;
+ case 'breq':S.bk.req=S.bk.req===v?'':v;render();break;
+ case 'book':{const r=rs(S.rid),b=S.bk;S.bookings.unshift({id:'TB'+String(Date.now()).slice(-5),rname:r.name,img:r.img,when:dayLabel(b.day)+', '+dateTxt(b.day)+' at '+b.slot,guests:b.guests,req:b.req,offer:r.dine});save();S.sheet='booked';S.bk={...b,slot:''};render();break}
+ case 'seebk':S.sheet=null;go('orders',{otab:'bookings'});break;
+ case 'cancelbk':{const k=S.bookings.find(x=>x.id===v);k.cancelled=true;save();render();toast('Booking cancelled');break}
+ case 'otab':S.otab=v;render();break;
+ case 'inc':addItem(v);break;
+ case 'dec':S.cart[v]=Math.max(0,(S.cart[v]||0)-1);if(!S.cart[v])delete S.cart[v];if(!cartCount())S.coupon=null;save();render();break;
+ case 'swap':S.cart={};S.coupon=null;S.cart[S.pending]=1;S.sheet=null;save();render();toast('Cart updated');break;
+ case 'close':S.sheet=null;S.tf=null;drawLayer();break;
+ case 'apply':S.coupon=v||null;S.sheet=null;render();if(v)toast(v+' applied');break;
+ case 'inst':S.inst[v]=!S.inst[v];render();break;
+ case 'tip':S.tip=S.tip===+v?0:+v;render();break;
+ case 'pay':S.pay=t.value;break;
+ case 'place':{const b=bill();const r=rs(cartRid());const id='LS'+String(Date.now()).slice(-5);const d=new Date();
+  S.orders.unshift({id,rname:r.name,img:r.img,items:b.items.map(i=>({name:i.name,q:i.q,price:i.price,veg:i.veg})),pay:b.pay,payTxt:{upi:'UPI',card:'Card',cod:'Cash on delivery'}[S.pay],step:0,times:[now()],date:d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+', '+now()});
+  S.cart={};S.coupon=null;S.inst={};save();S.placing=true;drawLayer();setTimeout(()=>{S.placing=false;go('track',{track:id});runTrack()},1600);break}
+ case 'trackid':go('track',{track:v});break;
+ case 'reorder':{const o=S.orders.find(x=>x.id===v);S.cart={};o.items.forEach(i=>{const m=M.find(x=>x.name===i.name);if(m)S.cart[m.id]=i.q});save();go('cart');toast('Items added to cart');break}
+ case 'rate':{const o=S.orders.find(x=>x.id===S.track);o.rating=+v;save();render();break}
+ case 'call':toast('Demo: this would place a call');break;
+ case 'dir':toast('Demo: Google Maps directions open here');break;
+ case 'help':toast('Demo: support chat opens here');break;
+ case 'addr':toast('Demo: choose or add a delivery address here');break;
+ case 'qs':S.q=v;render();break;
+ case 'prow':toast('Demo: '+v+' screen opens here');break;
+ case 'logout':S.user=null;S.skipped=false;S.otpSent=false;S.phone='';save();go('login');break;
+ case 'reset':try{localStorage.removeItem(KEY)}catch(e){}S.cart={};S.orders=[];S.bookings=[];S.user=null;S.skipped=false;S.veg=false;S.otpSent=false;S.phone='';S.f=F0();S.d=D0();go('login');break;
+ }
+});
+document.addEventListener('change',e=>{const a=e.target.dataset.act;if(a==='pay')S.pay=e.target.value;if(a==='psort'){S.f.sort=e.target.value;S.sheet=null;render()}});
+document.addEventListener('input',e=>{const k=e.target.dataset.in;if(!k)return;
+ if(k==='phone'){e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);S.phone=e.target.value;const b=document.querySelector('[data-act=otp]');if(b)b.disabled=!/^\d{10}$/.test(S.phone)}
+ if(k==='q'){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=document.getElementById('q');if(q){q.focus();q.setSelectionRange(pos,pos)}}
+});
+if(XMAS){document.getElementById('snow').innerHTML='<div class="snow" aria-hidden="true">'+Array.from({length:28},(_,i)=>'<i style="left:'+((i*37)%100)+'%;animation-duration:'+(7+(i*13)%9)+'s;animation-delay:-'+((i*7)%10)+'s;width:'+(4+i%5*2)+'px;height:'+(4+i%5*2)+'px"></i>').join('')+'</div>'}
+function snap(){try{window.claude?.hot?.snapshot(()=>({screen:S.screen,tab:S.tab,rid:S.rid,track:S.track,q:S.q,phone:S.phone,otpSent:S.otpSent,otab:S.otab}))}catch(e){}}
+function start(d){if(d&&d.screen&&S.screen!=='login'&&!(d.screen==='track'&&!S.orders.length)){Object.assign(S,d)}if(S.orders.some(o=>o.step<5))runTrack();render()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
